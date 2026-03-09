@@ -1,0 +1,116 @@
+openapi: 3.0.3
+info:
+  title: DPPR Engine API
+  version: 1.0.0
+  description: Digital Payment Processing & Reconciliation Engine
+servers:
+  - url: http://localhost:8081
+    description: Payment Service Node
+  - url: http://localhost:8083
+    description: Ledger Service Node
+  - url: http://localhost:8084
+    description: Reconciliation Service Node
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Login and retrieve JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+  /api/v1/payments:
+    post:
+      summary: Submit a payment request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                currency:
+                  type: string
+                idempotencyKey:
+                  type: string
+      responses:
+        "200":
+          description: Payment processing initiated or completed
+        "403":
+          description: Fraud Rejected
+        "409":
+          description: Idempotency Duplicate Key rejected
+  /api/v1/payments/{id}:
+    get:
+      summary: Get payment by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Payment details returned
+  /api/v1/ledger/{transactionId}:
+    get:
+      summary: Get double-entry ledger rows
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: List of LedgerEntry items
+  /api/v1/reconciliation/reports:
+    get:
+      summary: List anomalies and mismatch reports
+      responses:
+        "200":
+          description: Returns generic report data
+  /api/v1/reconciliation/run:
+    post:
+      summary: Manually trigger hourly reconciliation scan
+      responses:
+        "200":
+          description: Job triggered
+  /api/v1/fraud/flags:
+    get:
+      summary: Get system fraud block lists
+      responses:
+        "200":
+          description: Returns flagged audit traces
